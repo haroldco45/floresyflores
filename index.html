@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEFFA | Modelo de Gestión de Costos Hortensias</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+        .input-group:focus-within label { color: #059669; }
+        .nav-tab-active { border-bottom: 3px solid #059669; color: #059669; font-weight: 700; }
+        .metric-card { transition: all 0.3s ease; }
+        .metric-card:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Header Profesional -->
+    <header class="bg-slate-900 text-white border-b border-slate-700 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-500 p-2 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">GEFFA | Inteligencia Financiera</h1>
+                    <p class="text-xs text-slate-400 uppercase tracking-widest">Hortensias Exportación v2.1</p>
+                </div>
+            </div>
+            
+            <!-- Indicadores de Header -->
+            <div class="flex gap-4">
+                <div class="bg-slate-800 p-3 rounded-xl border border-slate-700 min-w-[140px]">
+                    <p class="text-[10px] uppercase opacity-60 font-bold">Inversión Lote</p>
+                    <p id="totalInvestment" class="text-lg font-bold">$0</p>
+                </div>
+                <div class="bg-slate-800 p-3 rounded-xl border border-slate-700 min-w-[140px]">
+                    <p class="text-[10px] uppercase opacity-60 font-bold">Utilidad Neta</p>
+                    <p id="projectedProfit" class="text-lg font-bold text-emerald-400">$0</p>
+                </div>
+            </div>
+
+            <!-- Selector de Modelo de Negocio -->
+            <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+                <button onclick="switchModel('cultivo')" id="btn-cultivo" class="px-4 py-2 text-sm rounded-lg transition-all nav-tab-active">Productor</button>
+                <button onclick="switchModel('broker')" id="btn-broker" class="px-4 py-2 text-sm rounded-lg transition-all text-slate-400">Comercializadora</button>
+                <button onclick="switchModel('integrado')" id="btn-integrado" class="px-4 py-2 text-sm rounded-lg transition-all text-slate-400">Integrado</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        
+        <!-- Dashboard de KPIs -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm metric-card">
+                <p class="text-xs font-bold text-slate-400 uppercase mb-1">Costo Unitario Total</p>
+                <h3 id="kpi-cost-unit" class="text-2xl font-bold text-slate-800">USD 0.00</h3>
+                <div class="mt-2 text-xs text-emerald-600 font-medium">Incluye Flete y Merma</div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm metric-card">
+                <p class="text-xs font-bold text-slate-400 uppercase mb-1">Precio FOB Mínimo</p>
+                <h3 id="kpi-price-fob" class="text-2xl font-bold text-emerald-600">USD 0.00</h3>
+                <div id="kpi-margin-tag" class="mt-2 text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full inline-block">Margen: 0%</div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm metric-card">
+                <p class="text-xs font-bold text-slate-400 uppercase mb-1">Punto de Equilibrio</p>
+                <h3 id="kpi-breakeven" class="text-2xl font-bold text-slate-800">0 Tallos</h3>
+                <div class="mt-2 text-xs text-slate-400 italic text-[10px]">Para cubrir fijos del mes</div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm metric-card">
+                <p class="text-xs font-bold text-slate-400 uppercase mb-1">EBITDA Proyectado</p>
+                <h3 id="kpi-ebitda" class="text-2xl font-bold text-blue-600">USD 0.00</h3>
+                <div class="mt-2 text-xs text-slate-400">Escenario de 10k tallos</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Panel Lateral: Variables -->
+            <div class="lg:col-span-1 space-y-6">
+                
+                <section class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h2 class="text-sm font-bold text-slate-800 uppercase mb-4 flex items-center gap-2">
+                        <span class="w-2 h-2 bg-emerald-500 rounded-full"></span> Entorno y Logística
+                    </h2>
+                    <div class="space-y-4">
+                        <div class="input-group">
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1 uppercase">TRM Proyectada (COP/USD)</label>
+                            <input type="number" id="param-trm" value="4150" oninput="calculateAll()" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-sm outline-none focus:border-emerald-500 font-semibold">
+                        </div>
+                        <div class="input-group">
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1 uppercase">Costo Flete Aéreo (USD/kg)</label>
+                            <input type="number" id="param-freight" value="2.10" oninput="calculateAll()" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-sm outline-none focus:border-emerald-500 font-semibold">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h2 class="text-sm font-bold text-slate-800 uppercase mb-4 flex items-center gap-2">
+                        <span class="w-2 h-2 bg-blue-500 rounded-full"></span> Costos de Producción (ABC)
+                    </h2>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1 uppercase">Insumos/Tallo</label>
+                                <input type="number" id="cost-insumos" value="0.08" oninput="calculateAll()" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-sm outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1 uppercase">Mano Obra/Tallo</label>
+                                <input type="number" id="cost-labor" value="0.12" oninput="calculateAll()" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-sm outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1 uppercase">Empaque y Post-cosecha</label>
+                            <input type="number" id="cost-pack" value="0.09" oninput="calculateAll()" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-sm outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <h2 class="text-sm font-bold text-slate-800 uppercase mb-4 flex items-center gap-2">
+                        <span class="w-2 h-2 bg-purple-500 rounded-full"></span> Clasificación de Flor
+                    </h2>
+                    <div class="space-y-4">
+                        <select id="spec-variety" onchange="calculateAll()" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-sm outline-none focus:border-emerald-500 font-medium">
+                            <option value="White">Hortensia Blanca (White)</option>
+                            <option value="Blue">Hortensia Azul (Blue)</option>
+                            <option value="Emerald">Hortensia Esmeralda (Emerald)</option>
+                        </select>
+                        <select id="spec-quality" onchange="calculateAll()" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-sm outline-none focus:border-emerald-500 font-medium">
+                            <option value="Premium">Grado PREMIUM (18-20cm)</option>
+                            <option value="Select">Grado SELECT (16-17.5cm)</option>
+                            <option value="Jumbo">Grado JUMBO (>21cm)</option>
+                        </select>
+                        <div class="p-3 bg-slate-50 border-dashed border border-slate-300 rounded-xl">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="spec-merma-active" checked onchange="calculateAll()" class="w-4 h-4 accent-emerald-500">
+                                <span class="text-xs font-bold text-slate-600 uppercase">Considerar Merma (10%)</span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Panel Principal: Reportes -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                        <h3 class="font-bold text-slate-800">Simulación Financiera de Lote</h3>
+                        <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Base de Simulación: 10,000 Tallos</div>
+                    </div>
+                    <div class="p-6">
+                        <div class="space-y-6">
+                            <!-- Gastos Fijos Administracion -->
+                            <div>
+                                <div class="flex justify-between text-[10px] font-bold mb-2 uppercase text-slate-500 tracking-wider">
+                                    <span>Gastos Fijos e Indirectos (Mensual)</span>
+                                    <span id="label-fijos-total" class="text-slate-900">USD 2,500</span>
+                                </div>
+                                <input type="range" id="param-fijos" min="500" max="10000" step="100" value="2500" oninput="calculateAll()" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
+                                <!-- Desglose Tecnico -->
+                                <div class="space-y-4">
+                                    <h4 class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest border-b pb-2">Desglose de Costo Unitario</h4>
+                                    <div class="space-y-2">
+                                        <div class="flex justify-between text-sm py-1">
+                                            <span class="text-slate-500">Costo Campo (ABC)</span>
+                                            <span id="detail-direct" class="font-bold text-slate-700">USD 0.00</span>
+                                        </div>
+                                        <div class="flex justify-between text-sm py-1">
+                                            <span class="text-slate-500">Gasto Indirecto Asignado</span>
+                                            <span id="detail-indirect" class="font-bold text-slate-700">USD 0.00</span>
+                                        </div>
+                                        <div class="flex justify-between text-sm py-1">
+                                            <span class="text-slate-500">Provision por Merma</span>
+                                            <span id="detail-merma" class="font-bold text-orange-500">USD 0.00</span>
+                                        </div>
+                                        <div class="flex justify-between text-sm py-3 font-extrabold border-t border-slate-200 mt-2">
+                                            <span class="text-slate-900 uppercase">Costo Total FOB</span>
+                                            <span id="detail-total-cost" class="text-emerald-700">USD 0.00</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Resultado Grafico -->
+                                <div class="space-y-4 text-center md:text-left">
+                                    <h4 class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest border-b pb-2">Resultados de Rentabilidad</h4>
+                                    <div class="bg-slate-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
+                                        <div class="relative z-10">
+                                            <p class="text-[10px] opacity-60 uppercase font-bold mb-1">Margen Neto Lote</p>
+                                            <h2 id="final-profit" class="text-3xl font-bold mb-4">$0.00</h2>
+                                            <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden mb-2">
+                                                <div id="profit-bar" class="bg-emerald-400 h-full transition-all duration-500" style="width: 0%"></div>
+                                            </div>
+                                            <div class="flex justify-between text-[9px] font-bold uppercase opacity-60">
+                                                <span>Costo</span>
+                                                <span>Utilidad</span>
+                                            </div>
+                                        </div>
+                                        <div class="absolute -right-4 -bottom-4 opacity-10 text-6xl">📈</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bloque de Totales y Alertas -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 flex items-center gap-4">
+                        <div class="bg-orange-100 p-3 rounded-xl text-orange-600 text-xl">⚠️</div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Costo Merma Total</p>
+                            <p id="mermaValue" class="text-lg font-bold text-slate-800">$0</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 flex items-center gap-4">
+                        <div class="bg-blue-100 p-3 rounded-xl text-blue-600 text-xl">📦</div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Volumen de Lote</p>
+                            <p id="totalStems" class="text-lg font-bold text-slate-800">0 tallos</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tip Estrategico -->
+                <div class="p-6 bg-emerald-50 rounded-2xl border border-emerald-100 text-emerald-900 flex gap-4 items-center">
+                    <div class="bg-emerald-600 text-white p-3 rounded-xl text-lg shadow-lg">💡</div>
+                    <div>
+                        <h4 class="font-bold text-sm">Recomendación Estratégica GEFFA</h4>
+                        <p id="estratega-tip" class="text-xs opacity-80 leading-relaxed mt-1">Simulación activa...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Variables globales y configuración base
+        let currentModel = 'cultivo';
+        const batchSize = 10000; // Simulación para un lote de 10,000 tallos
+
+        // Helper para actualizar elementos de forma segura y evitar errores de null
+        function safeUpdate(id, value, isCurrency = false) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            
+            if (isCurrency) {
+                el.innerText = `USD ${value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            } else {
+                el.innerText = value;
+            }
+        }
+
+        function switchModel(model) {
+            currentModel = model;
+            
+            // Actualizar estado visual de los botones
+            ['cultivo', 'broker', 'integrado'].forEach(m => {
+                const btn = document.getElementById('btn-' + m);
+                if (btn) {
+                    btn.classList.remove('nav-tab-active', 'bg-slate-700', 'text-white');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+            
+            const activeBtn = document.getElementById('btn-' + model);
+            if (activeBtn) {
+                activeBtn.classList.add('nav-tab-active', 'bg-slate-700', 'text-white');
+                activeBtn.classList.remove('text-slate-400');
+            }
+
+            // Parametrizar según modelo (según investigación GEFFA)
+            if (model === 'broker') {
+                document.getElementById('cost-insumos').value = 0.55; // Precio de compra al productor
+                document.getElementById('cost-labor').value = 0.05;   // Solo costos de coordinación
+            } else if (model === 'cultivo') {
+                document.getElementById('cost-insumos').value = 0.08; 
+                document.getElementById('cost-labor').value = 0.12;
+            } else { // Integrado
+                document.getElementById('cost-insumos').value = 0.10; 
+                document.getElementById('cost-labor').value = 0.15;
+            }
+
+            calculateAll();
+        }
+
+        function calculateAll() {
+            // 1. Capturar entradas con validación
+            const getVal = (id) => parseFloat(document.getElementById(id)?.value) || 0;
+            
+            const trm = getVal('param-trm');
+            const fleteUnit = getVal('param-freight');
+            const insumos = getVal('cost-insumos');
+            const labor = getVal('cost-labor');
+            const pack = getVal('cost-pack');
+            const fijosMensuales = getVal('param-fijos');
+            const includeMerma = document.getElementById('spec-merma-active')?.checked;
+            const variety = document.getElementById('spec-variety')?.value;
+            const quality = document.getElementById('spec-quality')?.value;
+
+            // 2. Lógica de Costeo Directo (ABC)
+            let baseDirect = insumos + labor + pack;
+            
+            // Premios por Variedad y Grado de Calidad
+            let premiumFactor = 0;
+            if (variety === 'Blue') premiumFactor += 0.06;    // Fertilizantes especiales para pH
+            if (variety === 'Emerald') premiumFactor += 0.04; // Mayor tiempo en invernadero
+            if (quality === 'Premium') premiumFactor += 0.10; // Estándar de selección
+            if (quality === 'Jumbo') premiumFactor += 0.18;   // Mayor costo de manejo
+
+            const totalDirectPerTallo = baseDirect + premiumFactor;
+
+            // 3. Costos Logísticos (Asumiendo hortensia de exportación ~0.2kg por tallo)
+            const fletePorTallo = fleteUnit * 0.20;
+
+            // 4. Costos Indirectos (Prorrateados)
+            const indirectPerUnit = fijosMensuales / batchSize;
+            
+            // 5. Factor de Merma (10% sobre producción)
+            const mermaPerUnit = includeMerma ? (totalDirectPerTallo * 0.10) : 0;
+
+            // --- COSTO TOTAL UNITARIO ---
+            const finalUnitCost = totalDirectPerTallo + indirectPerUnit + mermaPerUnit + fletePorTallo;
+
+            // 6. Estrategia de Precios (Margen deseado 25% según informe)
+            const desiredMargin = 0.25;
+            const priceFob = finalUnitCost / (1 - desiredMargin);
+
+            // 7. Resultados de Lote
+            const totalInv = finalUnitCost * batchSize;
+            const totalRev = priceFob * batchSize;
+            const netProfitValue = totalRev - totalInv;
+            const marginPercent = ((totalRev - totalInv) / totalRev) * 100;
+
+            // 8. Actualizar UI de forma segura
+            safeUpdate('kpi-cost-unit', finalUnitCost, true);
+            safeUpdate('kpi-price-fob', priceFob, true);
+            safeUpdate('kpi-ebitda', netProfitValue, true);
+            
+            const breakeven = Math.ceil(fijosMensuales / (priceFob - (totalDirectPerTallo + fletePorTallo)));
+            safeUpdate('kpi-breakeven', `${breakeven.toLocaleString()} Tallos`);
+            
+            const marginTag = document.getElementById('kpi-margin-tag');
+            if (marginTag) marginTag.innerText = `Margen: ${marginPercent.toFixed(1)}%`;
+
+            // Desglose de detalle
+            safeUpdate('detail-direct', totalDirectPerTallo + fletePorTallo, true);
+            safeUpdate('detail-indirect', indirectPerUnit, true);
+            safeUpdate('detail-merma', mermaPerUnit, true);
+            safeUpdate('detail-total-cost', finalUnitCost, true);
+
+            // Resultado Final y Header
+            safeUpdate('final-profit', netProfitValue, true);
+            safeUpdate('projectedProfit', netProfitValue, true);
+            safeUpdate('totalInvestment', totalInv, true);
+            safeUpdate('mermaValue', (mermaPerUnit * batchSize), true);
+            safeUpdate('totalStems', `${batchSize.toLocaleString()} tallos`);
+            safeUpdate('label-fijos-total', fijosMensuales, true);
+
+            // Barra de progreso de utilidad
+            const profitBar = document.getElementById('profit-bar');
+            if (profitBar) {
+                const displayPercent = Math.max(0, Math.min(100, marginPercent * 2)); // Visualmente amplificado para impacto
+                profitBar.style.width = `${displayPercent}%`;
+            }
+
+            // Recomendaciones Geffa
+            let tip = "";
+            if (currentModel === 'broker') {
+                tip = "Mode Comercializadora: Priorice la compra a cultivos certificados para reducir el riesgo de rechazo por calidad.";
+            } else if (variety === 'Blue') {
+                tip = "Variedad Blue: El 20% del costo de insumos depende de la estabilidad del pH del suelo. Monitoree semanalmente.";
+            } else if (fleteUnit > 2.5) {
+                tip = "Alerta Flete: Los costos logísticos están erosionando el margen. Considere consolidar carga o evaluar vía marítima.";
+            } else {
+                tip = "Recuerde: Las hortensias de exportación deben salir del cuarto frío a 3°C directos al terminal aéreo.";
+            }
+            safeUpdate('estratega-tip', tip);
+        }
+
+        // Asegurar que el cálculo inicie cuando el DOM esté listo
+        window.addEventListener('DOMContentLoaded', () => {
+            calculateAll();
+        });
+    </script>
+</body>
+</html>
